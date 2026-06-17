@@ -1,4 +1,9 @@
-import { defaultRangeExtractor, useVirtualizer } from '@tanstack/react-virtual'
+import {
+  defaultRangeExtractor,
+  observeElementRect as observeVirtualElementRect,
+  useVirtualizer,
+} from '@tanstack/react-virtual'
+import type { Rect, Virtualizer } from '@tanstack/react-virtual'
 import React, { ReactNode, RefObject, useEffect } from 'react'
 import {
   Cell,
@@ -25,6 +30,7 @@ export const Grid = <T extends any>({
   fullWidth,
   selection,
   activeCell,
+  initialInput,
   rowClassName,
   cellClassName,
   children,
@@ -39,8 +45,8 @@ export const Grid = <T extends any>({
 }: {
   data: T[]
   columns: Column<T, any, any>[]
-  outerRef: RefObject<HTMLDivElement>
-  innerRef: RefObject<HTMLDivElement>
+  outerRef: RefObject<HTMLDivElement | null>
+  innerRef: RefObject<HTMLDivElement | null>
   columnWidths?: number[]
   hasStickyRightColumn: boolean
   displayHeight: number
@@ -52,6 +58,7 @@ export const Grid = <T extends any>({
   fullWidth: boolean
   selection: Selection | null
   activeCell: Cell | null
+  initialInput: string | null
   children: ReactNode
   editing: boolean
   getContextMenuItems: () => ContextMenuItem[]
@@ -62,9 +69,27 @@ export const Grid = <T extends any>({
   stopEditing: (opts?: { nextRow?: boolean }) => void
   onScroll?: React.UIEventHandler<HTMLDivElement>
 }) => {
+  const totalColumnsWidth = columnWidths?.reduce(
+    (total, width) => total + width,
+    0
+  )
+  const observeElementRect = (
+    instance: Virtualizer<HTMLDivElement, Element>,
+    callback: (rect: Rect) => void
+  ): void | (() => void) => {
+    return observeVirtualElementRect(instance, (rect) =>
+      callback({
+        width: rect.width || totalColumnsWidth || 0,
+        height: rect.height || displayHeight,
+      })
+    )
+  }
+
   const rowVirtualizer = useVirtualizer({
     count: data.length,
     getScrollElement: () => outerRef.current,
+    observeElementRect,
+    initialRect: { width: totalColumnsWidth ?? 0, height: displayHeight },
     paddingStart: headerRowHeight,
     estimateSize: (index) => rowHeight(index).height,
     getItemKey: (index: number): React.Key => {
@@ -91,6 +116,8 @@ export const Grid = <T extends any>({
   const colVirtualizer = useVirtualizer({
     count: columns.length,
     getScrollElement: () => outerRef.current,
+    observeElementRect,
+    initialRect: { width: totalColumnsWidth ?? 0, height: displayHeight },
     estimateSize: (index) => columnWidths?.[index] ?? 100,
     horizontal: true,
     getItemKey: (index: number): React.Key => columns[index].id ?? index,
@@ -247,6 +274,9 @@ export const Grid = <T extends any>({
                       columnIndex={col.index - 1}
                       rowIndex={row.index}
                       focus={cellIsActive && editing}
+                      initialInput={
+                        cellIsActive && editing ? initialInput : null
+                      }
                       deleteRow={deleteGivenRow(row.index)}
                       duplicateRow={duplicateGivenRow(row.index)}
                       stopEditing={stopEditing}

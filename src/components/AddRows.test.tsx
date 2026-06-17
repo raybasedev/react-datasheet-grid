@@ -1,7 +1,7 @@
 import React from 'react'
 import '@testing-library/jest-dom'
 import userEvent from '@testing-library/user-event'
-import { act, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { AddRows } from './AddRows'
 
 test('Has correct classes', () => {
@@ -30,27 +30,23 @@ test('Calls addRows', () => {
   expect(addRows).toHaveBeenLastCalledWith(1)
 })
 
-test('Resets on blur when value is invalid', () => {
+test('Resets on blur when value is invalid', async () => {
   render(<AddRows addRows={() => null} />)
   const input = screen.getByRole('spinbutton') as HTMLInputElement
   // Force the input to be of type "text" to test what happens if the user types in non-number characters
   input.type = 'text'
 
-  act(() => {
-    userEvent.type(input, '{selectall}{backspace}')
-    input.blur()
-  })
-  expect(input.value).toBe('1')
+  fireEvent.change(input, { target: { value: '' } })
+  fireEvent.blur(input)
+  await waitFor(() => expect(input.value).toBe('1'))
 
-  act(() => {
-    userEvent.type(input, '{selectall}456xyz')
-    input.blur()
-  })
-  expect(input.value).toBe('456')
+  input.type = 'text'
+  fireEvent.change(input, { target: { value: '456xyz' } })
+  fireEvent.blur(input)
+  await waitFor(() => expect(input.value).toBe('456'))
 
-  act(() => {
-    userEvent.type(input, '{selectall}abc')
-    input.blur()
-  })
-  expect(input.value).toBe('1')
+  input.type = 'text'
+  fireEvent.change(input, { target: { value: 'abc' } })
+  fireEvent.blur(input)
+  await waitFor(() => expect(input.value).toBe('1'))
 })

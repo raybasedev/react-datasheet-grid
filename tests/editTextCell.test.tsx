@@ -1,7 +1,7 @@
 import React from 'react'
 import '@testing-library/jest-dom'
 import userEvent from '@testing-library/user-event'
-import { act, render } from '@testing-library/react'
+import { act, render, waitFor } from '@testing-library/react'
 import {
   Column,
   createTextColumn,
@@ -27,7 +27,24 @@ const lazyColumns: Column[] = [
   keyColumn('lastName', createTextColumn({ continuousUpdates: false })),
 ]
 
-test('Type to replace', () => {
+const waitForEditingInput = async () => {
+  await waitFor(() => expect(document.activeElement).toHaveClass('dsg-input'))
+  return document.activeElement as HTMLInputElement
+}
+
+const keyboard = async (keys: string) => {
+  await act(async () => {
+    userEvent.keyboard(keys)
+  })
+}
+
+const tab = async () => {
+  await act(async () => {
+    userEvent.tab()
+  })
+}
+
+test('Type to replace', async () => {
   const ref = { current: null as unknown as DataSheetGridRef }
   const data = {
     current: [
@@ -38,23 +55,34 @@ test('Type to replace', () => {
 
   render(<DataWrapper dataRef={data} dsgRef={ref} columns={columns} />)
 
-  act(() => ref.current.setActiveCell({ col: 0, row: 0 }))
+  await act(async () => ref.current.setActiveCell({ col: 0, row: 0 }))
 
-  userEvent.keyboard('Kimbal')
-  expect(data.current).toEqual([
-    { firstName: 'Kimbal', lastName: 'Musk' },
-    { firstName: 'Jeff', lastName: 'Bezos' },
-  ])
+  await keyboard('K')
+  await waitFor(() =>
+    expect(data.current).toEqual([
+      { firstName: 'K', lastName: 'Musk' },
+      { firstName: 'Jeff', lastName: 'Bezos' },
+    ])
+  )
+  await keyboard('imbal')
+  await waitFor(() =>
+    expect(data.current).toEqual([
+      { firstName: 'Kimbal', lastName: 'Musk' },
+      { firstName: 'Jeff', lastName: 'Bezos' },
+    ])
+  )
 
-  userEvent.keyboard('[Enter]')
-  expect(ref.current.activeCell).toEqual({
-    col: 0,
-    colId: 'firstName',
-    row: 1,
-  })
+  await keyboard('[Enter]')
+  await waitFor(() =>
+    expect(ref.current.activeCell).toEqual({
+      col: 0,
+      colId: 'firstName',
+      row: 1,
+    })
+  )
 })
 
-test('Type to replace from selection', () => {
+test('Type to replace from selection', async () => {
   const ref = { current: null as unknown as DataSheetGridRef }
   const data = {
     current: [
@@ -65,32 +93,45 @@ test('Type to replace from selection', () => {
 
   render(<DataWrapper dataRef={data} dsgRef={ref} columns={columns} />)
 
-  act(() =>
+  await act(async () =>
     ref.current.setSelection({
       min: { col: 0, row: 0 },
       max: { col: 1, row: 1 },
     })
   )
 
-  userEvent.keyboard('Kimbal')
-  expect(data.current).toEqual([
-    { firstName: 'Kimbal', lastName: 'Musk' },
-    { firstName: 'Jeff', lastName: 'Bezos' },
-  ])
-  expect(ref.current.selection).toEqual({
-    min: { col: 0, colId: 'firstName', row: 0 },
-    max: { col: 0, colId: 'firstName', row: 0 },
-  })
+  await keyboard('K')
+  await waitFor(() =>
+    expect(data.current).toEqual([
+      { firstName: 'K', lastName: 'Musk' },
+      { firstName: 'Jeff', lastName: 'Bezos' },
+    ])
+  )
+  await keyboard('imbal')
+  await waitFor(() =>
+    expect(data.current).toEqual([
+      { firstName: 'Kimbal', lastName: 'Musk' },
+      { firstName: 'Jeff', lastName: 'Bezos' },
+    ])
+  )
+  await waitFor(() =>
+    expect(ref.current.selection).toEqual({
+      min: { col: 0, colId: 'firstName', row: 0 },
+      max: { col: 0, colId: 'firstName', row: 0 },
+    })
+  )
 
-  userEvent.keyboard('[Enter]')
-  expect(ref.current.activeCell).toEqual({
-    col: 0,
-    colId: 'firstName',
-    row: 1,
-  })
+  await keyboard('[Enter]')
+  await waitFor(() =>
+    expect(ref.current.activeCell).toEqual({
+      col: 0,
+      colId: 'firstName',
+      row: 1,
+    })
+  )
 })
 
-test('Enter to edit', () => {
+test('Enter to edit', async () => {
   const ref = { current: null as unknown as DataSheetGridRef }
   const data = {
     current: [
@@ -101,22 +142,28 @@ test('Enter to edit', () => {
 
   render(<DataWrapper dataRef={data} dsgRef={ref} columns={columns} />)
 
-  act(() => ref.current.setActiveCell({ col: 0, row: 1 }))
+  await act(async () => ref.current.setActiveCell({ col: 0, row: 1 }))
 
-  userEvent.keyboard('[Enter][ArrowRight]rey')
-  expect(data.current).toEqual([
-    { firstName: 'Elon', lastName: 'Musk' },
-    { firstName: 'Jeffrey', lastName: 'Bezos' },
-  ])
-  userEvent.keyboard('[Enter]')
-  expect(ref.current.activeCell).toEqual({
-    col: 0,
-    colId: 'firstName',
-    row: 1,
-  })
+  await keyboard('[Enter]')
+  await waitForEditingInput()
+  await keyboard('[ArrowRight]rey')
+  await waitFor(() =>
+    expect(data.current).toEqual([
+      { firstName: 'Elon', lastName: 'Musk' },
+      { firstName: 'Jeffrey', lastName: 'Bezos' },
+    ])
+  )
+  await keyboard('[Enter]')
+  await waitFor(() =>
+    expect(ref.current.activeCell).toEqual({
+      col: 0,
+      colId: 'firstName',
+      row: 1,
+    })
+  )
 })
 
-test('Non-ascii character to edit', () => {
+test('Non-ascii character to edit', async () => {
   const ref = { current: null as unknown as DataSheetGridRef }
   const data = {
     current: [
@@ -127,16 +174,18 @@ test('Non-ascii character to edit', () => {
 
   render(<DataWrapper dataRef={data} dsgRef={ref} columns={columns} />)
 
-  act(() => ref.current.setActiveCell({ col: 0, row: 1 }))
+  await act(async () => ref.current.setActiveCell({ col: 0, row: 1 }))
 
-  userEvent.keyboard('ş')
-  expect(data.current).toEqual([
-    { firstName: 'Elon', lastName: 'Musk' },
-    { firstName: 'ş', lastName: 'Bezos' },
-  ])
+  await keyboard('ş')
+  await waitFor(() =>
+    expect(data.current).toEqual([
+      { firstName: 'Elon', lastName: 'Musk' },
+      { firstName: 'ş', lastName: 'Bezos' },
+    ])
+  )
 })
 
-test('Lazy cell validate with Enter', () => {
+test('Lazy cell validate with Enter', async () => {
   const ref = { current: null as unknown as DataSheetGridRef }
   const data = {
     current: [
@@ -147,26 +196,34 @@ test('Lazy cell validate with Enter', () => {
 
   render(<DataWrapper dataRef={data} dsgRef={ref} columns={lazyColumns} />)
 
-  act(() => ref.current.setActiveCell({ col: 0, row: 0 }))
+  await act(async () => ref.current.setActiveCell({ col: 0, row: 0 }))
 
-  userEvent.keyboard('Kimbal')
+  await keyboard('K')
+  const input = await waitForEditingInput()
+  expect(input.value).toBe('K')
+  await keyboard('imbal')
+  await waitFor(() => expect(input.value).toBe('Kimbal'))
   expect(data.current).toEqual([
     { firstName: 'Elon', lastName: 'Musk' },
     { firstName: 'Jeff', lastName: 'Bezos' },
   ])
-  userEvent.keyboard('[Enter]')
-  expect(data.current).toEqual([
-    { firstName: 'Kimbal', lastName: 'Musk' },
-    { firstName: 'Jeff', lastName: 'Bezos' },
-  ])
-  expect(ref.current.activeCell).toEqual({
-    col: 0,
-    colId: 'firstName',
-    row: 1,
-  })
+  await keyboard('[Enter]')
+  await waitFor(() =>
+    expect(data.current).toEqual([
+      { firstName: 'Kimbal', lastName: 'Musk' },
+      { firstName: 'Jeff', lastName: 'Bezos' },
+    ])
+  )
+  await waitFor(() =>
+    expect(ref.current.activeCell).toEqual({
+      col: 0,
+      colId: 'firstName',
+      row: 1,
+    })
+  )
 })
 
-test('Lazy cell validate with Arrow', () => {
+test('Lazy cell validate with Arrow', async () => {
   const ref = { current: null as unknown as DataSheetGridRef }
   const data = {
     current: [
@@ -177,26 +234,33 @@ test('Lazy cell validate with Arrow', () => {
 
   render(<DataWrapper dataRef={data} dsgRef={ref} columns={lazyColumns} />)
 
-  act(() => ref.current.setActiveCell({ col: 0, row: 1 }))
+  await act(async () => ref.current.setActiveCell({ col: 0, row: 1 }))
 
-  userEvent.keyboard('[Enter][ArrowRight]rey')
+  await keyboard('[Enter]')
+  const input = await waitForEditingInput()
+  await keyboard('[ArrowRight]rey')
+  await waitFor(() => expect(input.value).toBe('Jeffrey'))
   expect(data.current).toEqual([
     { firstName: 'Elon', lastName: 'Musk' },
     { firstName: 'Jeff', lastName: 'Bezos' },
   ])
-  userEvent.keyboard('[ArrowUp]')
-  expect(data.current).toEqual([
-    { firstName: 'Elon', lastName: 'Musk' },
-    { firstName: 'Jeffrey', lastName: 'Bezos' },
-  ])
-  expect(ref.current.activeCell).toEqual({
-    col: 0,
-    colId: 'firstName',
-    row: 0,
-  })
+  await keyboard('[ArrowUp]')
+  await waitFor(() =>
+    expect(data.current).toEqual([
+      { firstName: 'Elon', lastName: 'Musk' },
+      { firstName: 'Jeffrey', lastName: 'Bezos' },
+    ])
+  )
+  await waitFor(() =>
+    expect(ref.current.activeCell).toEqual({
+      col: 0,
+      colId: 'firstName',
+      row: 0,
+    })
+  )
 })
 
-test('Lazy cell validate with Tab', () => {
+test('Lazy cell validate with Tab', async () => {
   const ref = { current: null as unknown as DataSheetGridRef }
   const data = {
     current: [
@@ -207,26 +271,34 @@ test('Lazy cell validate with Tab', () => {
 
   render(<DataWrapper dataRef={data} dsgRef={ref} columns={lazyColumns} />)
 
-  act(() => ref.current.setActiveCell({ col: 0, row: 0 }))
+  await act(async () => ref.current.setActiveCell({ col: 0, row: 0 }))
 
-  userEvent.keyboard('Kimbal')
+  await keyboard('K')
+  const input = await waitForEditingInput()
+  expect(input.value).toBe('K')
+  await keyboard('imbal')
+  await waitFor(() => expect(input.value).toBe('Kimbal'))
   expect(data.current).toEqual([
     { firstName: 'Elon', lastName: 'Musk' },
     { firstName: 'Jeff', lastName: 'Bezos' },
   ])
-  userEvent.tab()
-  expect(data.current).toEqual([
-    { firstName: 'Kimbal', lastName: 'Musk' },
-    { firstName: 'Jeff', lastName: 'Bezos' },
-  ])
-  expect(ref.current.activeCell).toEqual({
-    col: 1,
-    colId: 'lastName',
-    row: 0,
-  })
+  await tab()
+  await waitFor(() =>
+    expect(data.current).toEqual([
+      { firstName: 'Kimbal', lastName: 'Musk' },
+      { firstName: 'Jeff', lastName: 'Bezos' },
+    ])
+  )
+  await waitFor(() =>
+    expect(ref.current.activeCell).toEqual({
+      col: 1,
+      colId: 'lastName',
+      row: 0,
+    })
+  )
 })
 
-test('Lazy cell cancel with Escape', () => {
+test('Lazy cell cancel with Escape', async () => {
   const ref = { current: null as unknown as DataSheetGridRef }
   const data = {
     current: [
@@ -237,16 +309,21 @@ test('Lazy cell cancel with Escape', () => {
 
   render(<DataWrapper dataRef={data} dsgRef={ref} columns={lazyColumns} />)
 
-  act(() => ref.current.setActiveCell({ col: 0, row: 0 }))
+  await act(async () => ref.current.setActiveCell({ col: 0, row: 0 }))
 
-  userEvent.keyboard('Kimbal[Escape]')
-  expect(data.current).toEqual([
-    { firstName: 'Elon', lastName: 'Musk' },
-    { firstName: 'Jeff', lastName: 'Bezos' },
-  ])
+  await keyboard('K')
+  const input = await waitForEditingInput()
+  expect(input.value).toBe('K')
+  await keyboard('imbal[Escape]')
+  await waitFor(() =>
+    expect(data.current).toEqual([
+      { firstName: 'Elon', lastName: 'Musk' },
+      { firstName: 'Jeff', lastName: 'Bezos' },
+    ])
+  )
 })
 
-test('Edit cell auto add row', () => {
+test('Edit cell auto add row', async () => {
   const ref = { current: null as unknown as DataSheetGridRef }
   const data = {
     current: [
@@ -259,18 +336,24 @@ test('Edit cell auto add row', () => {
     <DataWrapper dataRef={data} dsgRef={ref} columns={columns} autoAddRow />
   )
 
-  act(() => ref.current.setActiveCell({ col: 0, row: 1 }))
+  await act(async () => ref.current.setActiveCell({ col: 0, row: 1 }))
 
-  userEvent.keyboard('[Enter][ArrowRight]rey')
-  expect(data.current).toEqual([
-    { firstName: 'Elon', lastName: 'Musk' },
-    { firstName: 'Jeffrey', lastName: 'Bezos' },
-  ])
+  await keyboard('[Enter]')
+  await waitForEditingInput()
+  await keyboard('[ArrowRight]rey')
+  await waitFor(() =>
+    expect(data.current).toEqual([
+      { firstName: 'Elon', lastName: 'Musk' },
+      { firstName: 'Jeffrey', lastName: 'Bezos' },
+    ])
+  )
 
-  userEvent.keyboard('[Enter]')
-  expect(data.current).toEqual([
-    { firstName: 'Elon', lastName: 'Musk' },
-    { firstName: 'Jeffrey', lastName: 'Bezos' },
-    {},
-  ])
+  await keyboard('[Enter]')
+  await waitFor(() =>
+    expect(data.current).toEqual([
+      { firstName: 'Elon', lastName: 'Musk' },
+      { firstName: 'Jeffrey', lastName: 'Bezos' },
+      {},
+    ])
+  )
 })

@@ -1,5 +1,8 @@
-import React, { FC, useState } from 'react'
+import React, { FC, useRef, useState } from 'react'
 import { AddRowsComponentProps } from '../types'
+
+const parseAddRowsInput = (rawValue: string) =>
+  Math.max(1, Math.round(parseInt(rawValue) || 0))
 
 export const createAddRowsComponent =
   (
@@ -9,29 +12,37 @@ export const createAddRowsComponent =
   ({ addRows }) => {
     const [value, setValue] = useState<number>(1)
     const [rawValue, setRawValue] = useState<string>(String(value))
+    const valueRef = useRef(value)
+
+    valueRef.current = value
 
     return (
       <div className="dsg-add-row">
         <button
           type="button"
           className="dsg-add-row-btn"
-          onClick={() => addRows(value)}
+          onClick={() => addRows(valueRef.current)}
         >
           {translationKeys.button ?? 'Add'}
         </button>{' '}
         <input
           className="dsg-add-row-input"
           value={rawValue}
-          onBlur={() => setRawValue(String(value))}
+          onBlur={() => {
+            setRawValue(String(valueRef.current))
+          }}
           type="number"
           min={1}
           onChange={(e) => {
+            const nextValue = parseAddRowsInput(e.target.value)
+
+            valueRef.current = nextValue
             setRawValue(e.target.value)
-            setValue(Math.max(1, Math.round(parseInt(e.target.value) || 0)))
+            setValue(nextValue)
           }}
           onKeyDown={(event) => {
             if (event.key === 'Enter') {
-              addRows(value)
+              addRows(valueRef.current)
             }
           }}
         />{' '}

@@ -37,6 +37,7 @@ const TextComponent = React.memo<
   ({
     active,
     focus,
+    initialInput,
     rowData,
     setRowData,
     columnData: {
@@ -59,6 +60,7 @@ const TextComponent = React.memo<
       setRowData,
       parseUserInput,
       continuousUpdates,
+      initialInput,
       firstRender,
       // Timestamp of last focus (when focus becomes true) and last change (input change)
       // used to prevent un-necessary updates when value was not changed
@@ -75,6 +77,7 @@ const TextComponent = React.memo<
       setRowData,
       parseUserInput,
       continuousUpdates,
+      initialInput,
       firstRender,
       // Keep the same values across renders
       focusedAt: asyncRef.current.focusedAt,
@@ -88,12 +91,31 @@ const TextComponent = React.memo<
       // - If the user gains focus by clicking or pressing Enter, the text will be preserved and selected
       if (focus) {
         if (ref.current) {
-          // Make sure to first format the input
-          ref.current.value = asyncRef.current.formatInputOnFocus(
-            asyncRef.current.rowData
-          )
+          if (asyncRef.current.initialInput != null) {
+            ref.current.value = asyncRef.current.initialInput
+
+            if (asyncRef.current.continuousUpdates) {
+              asyncRef.current.setRowData(
+                asyncRef.current.parseUserInput(asyncRef.current.initialInput)
+              )
+            }
+          } else {
+            // Make sure to first format the input
+            ref.current.value = asyncRef.current.formatInputOnFocus(
+              asyncRef.current.rowData
+            )
+          }
+
           ref.current.focus()
-          ref.current.select()
+
+          if (asyncRef.current.initialInput != null) {
+            ref.current.setSelectionRange(
+              asyncRef.current.initialInput.length,
+              asyncRef.current.initialInput.length
+            )
+          } else {
+            ref.current.select()
+          }
         }
 
         // We immediately reset the escPressed

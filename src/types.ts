@@ -13,6 +13,7 @@ export type CellProps<T, C> = {
   columnIndex: number
   active: boolean
   focus: boolean
+  initialInput?: string | null
   disabled: boolean
   columnData: C
   setRowData: (rowData: T) => void
@@ -23,7 +24,7 @@ export type CellProps<T, C> = {
   getContextMenuItems: () => ContextMenuItem[]
 }
 
-export type CellComponent<T, C> = (props: CellProps<T, C>) => JSX.Element
+export type CellComponent<T, C> = (props: CellProps<T, C>) => React.ReactElement
 
 export type Column<T, C, PasteValue> = {
   id?: string
@@ -93,7 +94,13 @@ export type AddRowsComponentProps = {
 
 export type ContextMenuItem =
   | {
-      type: 'INSERT_ROW_BELLOW' | 'DELETE_ROW' | 'DUPLICATE_ROW' | 'COPY' | 'CUT' | 'PASTE'
+      type:
+        | 'INSERT_ROW_BELLOW'
+        | 'DELETE_ROW'
+        | 'DUPLICATE_ROW'
+        | 'COPY'
+        | 'CUT'
+        | 'PASTE'
       action: () => void
     }
   | {
