@@ -1,6 +1,6 @@
 {
-  "name": "react-datasheet-grid",
-  "version": "4.11.6",
+  "name": "@raybase/react-datasheet-grid",
+  "version": "4.11.7",
   "description": "An Excel-like React component to create beautiful spreadsheets.",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
@@ -24,8 +24,14 @@
   ],
   "author": "Nicolas Keller (https://github.com/nick-keller)",
   "license": "MIT",
-  "repository": "nick-keller/react-datasheet-grid",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/raybasedev/react-datasheet-grid.git"
+  },
   "homepage": "https://react-datasheet-grid.netlify.app/",
+  "publishConfig": {
+    "access": "public"
+  },
   "devDependencies": {
     "@jest/types": "^27.4.2",
     "@testing-library/jest-dom": "^5.15.1",
